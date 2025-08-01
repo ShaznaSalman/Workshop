@@ -1,0 +1,6 @@
+data/
+*.log
+node_modules/
+
+# Personal starting list
+seed.js
