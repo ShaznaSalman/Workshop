@@ -24,3 +24,29 @@ function load() {
   try {
     return JSON.parse(fs.readFileSync(FILE, 'utf8'));
   } catch (err) {
+    // Never overwrite a damaged file: set it aside and use the newest good backup.
+    fs.renameSync(FILE, `${FILE}.damaged-${Date.now()}`);
+    for (const name of fs.readdirSync(BACKUPS).sort().reverse()) {
+      try { return JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch { /* try the next */ }
+    }
+    throw err;
+  }
+}
+
+function writeAtomic(file, text) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text);
+  for (let i = 0; ; i++) {
+    try { return fs.renameSync(tmp, file); } catch (err) {
+      if (i >= 20) throw err; // antivirus can hold the file for a moment on Windows
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
+
+function save() {
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const backup = path.join(BACKUPS, `${day}.json`);
+  if (fs.existsSync(FILE) && !fs.existsSync(backup)) {
+    fs.copyFileSync(FILE, backup); // how things stood before today's first change
