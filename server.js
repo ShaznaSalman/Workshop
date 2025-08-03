@@ -76,3 +76,29 @@ async function runScan() {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
+};
+
+function send(res, code, body) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > 5e6) throw httpError(413, 'Too large');
+    chunks.push(c);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw httpError(400, 'Not valid JSON'); }
+}
+
+async function api(req, res, url) {
+  const [, , resource, id] = url.pathname.split('/');
+
+  if (req.method === 'GET' && resource === 'ping') return send(res, 200, { app: 'workshop' });
+  if (req.method === 'GET' && resource === 'state') {
+    if (Date.now() - scan.at > SCAN_EVERY_MS) runScan();
