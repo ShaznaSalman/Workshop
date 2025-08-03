@@ -102,3 +102,29 @@ async function api(req, res, url) {
   if (req.method === 'GET' && resource === 'ping') return send(res, 200, { app: 'workshop' });
   if (req.method === 'GET' && resource === 'state') {
     if (Date.now() - scan.at > SCAN_EVERY_MS) runScan();
+    return send(res, 200, { items: db.items, scan });
+  }
+
+  // Other websites can't set this header, so they can't change anything here.
+  if (req.headers['x-workshop'] !== '1') throw httpError(403, 'Not allowed');
+
+  if (req.method === 'PUT' && resource === 'items' && id) {
+    const item = await readBody(req);
+    if (item?.id !== id || typeof item.name !== 'string') throw httpError(400, 'Bad item');
+    const at = db.items.findIndex((x) => x.id === id);
+    const current = at >= 0 ? db.items[at].rev : 0;
+    if (item.rev !== current) throw httpError(409, 'Changed in another window');
+    item.rev = current + 1;
+    item.updatedAt = new Date().toISOString();
+    if (at >= 0) db.items[at] = item; else db.items.push(item);
+    save();
+    return send(res, 200, { rev: item.rev, updatedAt: item.updatedAt });
+  }
+  if (req.method === 'DELETE' && resource === 'items' && id) {
+    db.items = db.items.filter((x) => x.id !== id);
+    save();
+    return send(res, 200, {});
+  }
+  if (req.method === 'POST' && resource === 'scan') { runScan(); return send(res, 200, {}); }
+  if (req.method === 'POST' && resource === 'ignore') {
+    const { path: p } = await readBody(req);
