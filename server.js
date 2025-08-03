@@ -50,3 +50,29 @@ function save() {
   const backup = path.join(BACKUPS, `${day}.json`);
   if (fs.existsSync(FILE) && !fs.existsSync(backup)) {
     fs.copyFileSync(FILE, backup); // how things stood before today's first change
+    for (const old of fs.readdirSync(BACKUPS).sort().slice(0, -KEEP_BACKUPS)) fs.unlinkSync(path.join(BACKUPS, old));
+  }
+  writeAtomic(FILE, JSON.stringify(db, null, 2));
+}
+
+let db = load();
+if (!fs.existsSync(FILE)) save();
+
+// ---------- folder checks ----------
+let scan = { at: 0, running: false, items: {}, found: [] };
+async function runScan() {
+  if (scan.running) return;
+  scan.running = true;
+  try {
+    scan = { ...(await scanAll(db)), at: Date.now(), running: false };
+  } catch (err) {
+    console.error('Scan failed:', err);
+    scan.running = false;
+    scan.at = Date.now();
+  }
+}
+
+// ---------- http ----------
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
