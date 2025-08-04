@@ -154,3 +154,20 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file)],
       'Cache-Control': 'no-cache',
+      'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+    });
+    res.end(fs.readFileSync(file));
+  } catch (err) {
+    if (!err.status) console.error(err);
+    send(res, err.status || 500, { error: err.message });
+  }
+});
+
+server.on('error', (err) => {
+  console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use.` : err);
+  process.exit(1);
+});
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Workshop is running at http://127.0.0.1:${PORT}`);
+  runScan();
+});
