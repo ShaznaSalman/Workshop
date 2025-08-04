@@ -128,3 +128,29 @@ async function api(req, res, url) {
   if (req.method === 'POST' && resource === 'scan') { runScan(); return send(res, 200, {}); }
   if (req.method === 'POST' && resource === 'ignore') {
     const { path: p } = await readBody(req);
+    if (typeof p !== 'string') throw httpError(400, 'Bad path');
+    db.ignored = [...new Set([...db.ignored, p])];
+    scan.found = scan.found.filter((f) => f.path !== p);
+    save();
+    return send(res, 200, {});
+  }
+  if (req.method === 'POST' && resource === 'open' && id) {
+    const dir = db.items.find((x) => x.id === id)?.path;
+    // Only a real folder on this PC: never a program, and never a network address.
+    if (!dir || !/^[a-z]:[\\/]/i.test(dir) || !fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw httpError(404, 'Folder not found');
+    spawn('explorer.exe', [path.normalize(dir)], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+    return send(res, 200, {});
+  }
+  throw httpError(404, 'Not found');
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) throw httpError(403, 'Not allowed');
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    const file = path.join(PUBLIC, url.pathname === '/' ? 'index.html' : path.basename(url.pathname));
+    if (!TYPES[path.extname(file)] || !fs.existsSync(file)) throw httpError(404, 'Not found');
+    res.writeHead(200, {
+      'Content-Type': TYPES[path.extname(file)],
+      'Cache-Control': 'no-cache',
