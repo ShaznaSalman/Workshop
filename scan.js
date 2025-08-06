@@ -24,3 +24,29 @@ async function walk(root) {
   const queue = [[root, 0]];
   while (queue.length && seen < MAX_FILES) {
     const [dir, depth] = queue.shift();
+    let entries;
+    try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { continue; }
+    if (entries.some((e) => e.name === '.git')) repos.push(dir);
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        if (depth < 8 && !skip(e.name)) queue.push([path.join(dir, e.name), depth + 1]);
+      } else if (e.isFile()) {
+        seen++;
+        try { newest = Math.max(newest, (await fsp.stat(path.join(dir, e.name))).mtimeMs); } catch { /* file vanished */ }
+      }
+    }
+  }
+  return { newest, repos };
+}
+
+async function checkRepo(dir, root) {
+  const [log, status, remote, ahead, files] = await Promise.all([
+    git(dir, 'log', '-1', '--format=%cI%x09%s'),
+    git(dir, 'status', '--porcelain'),
+    git(dir, 'for-each-ref', '--count=1', 'refs/remotes'), // empty when nothing was ever pushed
+    git(dir, 'rev-list', '--count', 'HEAD', '--not', '--remotes'),
+    git(dir, 'ls-files'),
+  ]);
+  const [date, subject] = log.split('\t');
+  return {
+    name: path.relative(root, dir),
