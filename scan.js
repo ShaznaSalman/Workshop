@@ -76,3 +76,24 @@ async function findNew(db) {
   const found = [];
   for (const root of db.roots) {
     let entries;
+    try { entries = await fsp.readdir(root, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      if (!e.isDirectory() || skip(e.name)) continue;
+      const full = path.join(root, e.name);
+      const key = norm(full);
+      if (ignored.includes(key) || tracked.some((t) => inside(key, t) || inside(t, key))) continue;
+      if (MARKERS.some((m) => fs.existsSync(path.join(full, m)))) found.push({ path: full, name: e.name });
+    }
+  }
+  return found;
+}
+
+async function scanAll(db) {
+  const queue = db.items.filter((i) => /^[a-z]:[\\/]/i.test(i.path));
+  const items = {};
+  const worker = async () => { for (let i; (i = queue.shift());) items[i.id] = await checkItem(i.path); };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return { items, found: await findNew(db) };
+}
+
+module.exports = { scanAll };
