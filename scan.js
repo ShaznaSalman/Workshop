@@ -50,3 +50,29 @@ async function checkRepo(dir, root) {
   const [date, subject] = log.split('\t');
   return {
     name: path.relative(root, dir),
+    lastCommit: date || null,
+    subject: subject || null,
+    changed: status ? status.split('\n').length : 0,
+    hasRemote: !!remote,
+    unpushed: Number(ahead) || 0,
+    secrets: files.split('\n').filter((f) => SECRET.test(f)),
+  };
+}
+
+async function checkItem(root) {
+  if (!fs.existsSync(root)) return { missing: true, repos: [] };
+  const { newest, repos } = await walk(root);
+  const checked = [];
+  for (const r of repos) checked.push(await checkRepo(r, root));
+  return { lastTouched: newest || null, repos: checked };
+}
+
+const norm = (p) => path.resolve(p).toLowerCase();
+const inside = (child, parent) => child === parent || child.startsWith(parent + path.sep);
+
+async function findNew(db) {
+  const tracked = db.items.filter((i) => i.path).map((i) => norm(i.path));
+  const ignored = db.ignored.map(norm);
+  const found = [];
+  for (const root of db.roots) {
+    let entries;
