@@ -24,3 +24,13 @@ async function up() {
     }
     if (!ready) {
       console.error('Workshop could not start. Details are in data\\server.log.');
+      process.exit(1);
+    }
+  }
+  if (process.argv.includes('--no-window')) return;
+  const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean)
+    .map((p) => path.join(p, 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
+    .find((p) => fs.existsSync(p));
+  const [cmd, args] = edge ? [edge, [`--app=${URL_}`]] : ['explorer.exe', [URL_]];
+  spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
+})();
