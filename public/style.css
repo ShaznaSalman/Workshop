@@ -1,0 +1,26 @@
+/* Each status has one colour (see .c-*). Orange always means a gap. */
+/* --h, --s, --ah, --z, the fonts and the --k-* column colours come from look.js. */
+:root {
+  color-scheme: light;
+  --bg: oklch(.972 calc(.004 * var(--s)) var(--h)); --sheet: #fff; --card: #fff; --lane: oklch(.925 calc(.008 * var(--s)) var(--h));
+  --ink: oklch(.22 .02 var(--h)); --muted: oklch(.46 .03 var(--h)); --line: oklch(.89 calc(.008 * var(--s)) var(--h)); --field: oklch(.64 .025 var(--h));
+  --accent: oklch(.485 .18 var(--ah)); --on-accent: #fff; --done: #12a862; --gap: #b8370a; --gap-soft: #ffe6da;
+  --rail: oklch(.29 calc(.045 + .006 * var(--s)) var(--h)); --rail-ink: oklch(.97 .01 var(--h)); --rail-muted: oklch(.81 .04 var(--h)); --rail-on: oklch(.41 calc(.06 + .006 * var(--s)) var(--h));
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: oklch(.21 calc(.008 * var(--s)) var(--h)); --sheet: oklch(.265 calc(.01 * var(--s)) var(--h)); --card: oklch(.325 calc(.014 * var(--s)) var(--h)); --lane: oklch(.255 calc(.009 * var(--s)) var(--h));
+  --ink: oklch(.975 .005 var(--h)); --muted: oklch(.8 .02 var(--h)); --line: oklch(.37 calc(.012 * var(--s)) var(--h)); --field: oklch(.57 .03 var(--h));
+  --accent: oklch(.78 .115 var(--ah)); --on-accent: oklch(.22 .05 var(--ah)); --done: #35d787; --gap: #ff9d70; --gap-soft: #58301f;
+  --rail: oklch(.245 calc(.011 * var(--s)) var(--h)); --rail-on: oklch(.35 calc(.016 * var(--s)) var(--h));
+}
+:root.black { --bg: #000; --rail: #000; --lane: oklch(.17 calc(.007 * var(--s)) var(--h)); --sheet: oklch(.17 calc(.007 * var(--s)) var(--h)); --card: oklch(.25 calc(.011 * var(--s)) var(--h)); }
+* { box-sizing: border-box; }
+body { zoom: var(--z); font-variant-numeric: lining-nums; margin: 0; min-height: calc(100vh / var(--z)); display: grid; grid-template-columns: 228px minmax(0, 1fr); background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+a { color: var(--accent); }
