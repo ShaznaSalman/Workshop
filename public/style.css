@@ -50,3 +50,29 @@ section > h2 { margin-bottom: 10px; }
 
 button, .btn { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--field); background: var(--sheet); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
 button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.main:hover { filter: brightness(1.1); color: var(--on-accent); }
+button.quiet { border-color: transparent; background: none; color: var(--muted); padding: 4px 8px; }
+button.quiet:hover { color: var(--ink); background: var(--bg); }
+button.urgent { color: var(--gap); font-weight: 600; }
+input, textarea, select { font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--field); border-radius: 6px; padding: 7px 10px; width: 100%; }
+textarea { resize: none; field-sizing: content; min-height: 40px; display: block; }
+input[type=checkbox] { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); flex: none; }
+::placeholder { color: var(--muted); opacity: 1; }
+
+.capture { display: flex; gap: 10px; align-items: flex-start; }
+.capture button { padding-block: 8px; }
+
+/* progress: one segment per real step */
+.strip { display: flex; gap: 2px; height: 10px; }
+.strip i { flex: 1; min-width: 3px; border: 1px solid var(--field); border-radius: 2px; }
+.strip i.done { background: var(--done); border-color: var(--done); }
+.strip i.doing { background: #4a86e8; border-color: #4a86e8; }
+
+/* project rows */
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) 170px 64px 110px 128px; gap: 18px; align-items: center; }
+.prow a.name { font-weight: 600; color: var(--ink); text-decoration: none; }
+.prow a.name:hover { color: var(--accent); text-decoration: underline; }
+.prow p { color: var(--muted); font-size: 14px; }
+.prow small, .cont small { font-size: 13px; color: var(--muted); }
+.filters { display: flex; gap: 10px; }
