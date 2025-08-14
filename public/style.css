@@ -76,3 +76,29 @@ input[type=checkbox] { width: 17px; height: 17px; margin: 3px 0 0; accent-color:
 .prow p { color: var(--muted); font-size: 14px; }
 .prow small, .cont small { font-size: 13px; color: var(--muted); }
 .filters { display: flex; gap: 10px; }
+.filters input { width: 230px; }
+.filters select { width: auto; }
+
+.cont { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 6px 24px; align-items: center; color: inherit; text-decoration: none; }
+a.cont:hover h3 { color: var(--accent); text-decoration: underline; }
+.names { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
+.split { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.split > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.acts { display: flex; gap: 8px; flex: none; }
+
+/* boards */
+.c-unsorted, .c-new, .c-todo { --c: var(--k-unsorted); --on-c: var(--on-unsorted); }
+.c-building, .c-exploring, .c-doing { --c: var(--k-building); --on-c: var(--on-building); }
+.c-paused, .c-parked { --c: var(--k-paused); --on-c: var(--on-paused); }
+.c-live, .c-ready, .c-done { --c: var(--k-live); --on-c: var(--on-live); }
+.c-finished { --c: var(--k-finished); --on-c: var(--on-finished); }
+#main.wide { max-width: none; padding: 26px 24px 16px; height: calc(100vh / var(--z)); display: flex; flex-direction: column; }
+#main.wide > :last-child { flex: 1; min-height: 0; }
+.scroller { overflow-y: auto; }
+.scroller > section:first-child { margin-top: 4px; }
+#main.wide .board { height: 100%; grid-template-rows: minmax(0, 1fr); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(212px, 1fr); gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 6px; }
+.board.ideas { margin-top: 20px; }
+.lane { background: var(--lane); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; min-height: 130px; }
+.wide .lane { max-height: 100%; }
+.ideas .lane { min-height: min(260px, 100%); }
