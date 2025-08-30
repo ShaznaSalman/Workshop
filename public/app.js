@@ -50,3 +50,29 @@ async function push(item, p) {
   try {
     Object.assign(item, await p.busy);
     if (offline) { offline = false; toast('Saved.'); }
+    p.busy = null;
+    if (p.dirty) push(item, p); else pending.delete(item.id);
+  } catch (err) {
+    p.busy = null;
+    if (err.status) {
+      pending.delete(item.id);
+      await load();
+      toast(err.status === 409 ? 'This was changed in another window, so the latest version is shown. Check your last edit.' : `Not saved: ${err.message}`);
+    } else {
+      offline = true;
+      toast('Not saved yet, because Workshop has stopped. Start it again with "Open Workshop" and keep this window open.', null, 0);
+      save(item, 3000);
+    }
+  }
+}
+let offline = false;
+addEventListener('pagehide', () => {
+  for (const [id, p] of pending) {
+    const item = items.find((i) => i.id === id);
+    if (p.dirty && item) { clearTimeout(p.timer); call('PUT', `items/${id}`, item, { keepalive: true }).catch(() => {}); }
+  }
+});
+
+async function load() {
+  const state = await call('GET', 'state');
+  clearTimeout(load.timer);
