@@ -24,3 +24,29 @@ function h(tag, props, ...kids) {
   }
   el.append(...kids.flat(9).filter((x) => x != null && x !== false));
   if (props?.value != null) el.value = props.value; // after the options exist
+  if (props?.checked) el.checked = true;
+  return el;
+}
+
+// ---------- talking to the server ----------
+async function call(method, url, body, extra) {
+  const res = await fetch(`/api/${url}`, { method, headers: { 'X-Workshop': '1', 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), ...extra });
+  if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => ({}))).error || 'Something went wrong'), { status: res.status });
+  return res.json();
+}
+
+const pending = new Map(); // item id -> { timer, busy, dirty }
+function save(item, wait = 400) {
+  const p = pending.get(item.id) || {};
+  pending.set(item.id, p);
+  p.dirty = true;
+  clearTimeout(p.timer);
+  p.timer = setTimeout(() => push(item, p), wait);
+}
+async function push(item, p) {
+  if (p.busy) return; // it goes again when the current save finishes
+  p.dirty = false;
+  p.busy = call('PUT', `items/${item.id}`, item);
+  try {
+    Object.assign(item, await p.busy);
+    if (offline) { offline = false; toast('Saved.'); }
