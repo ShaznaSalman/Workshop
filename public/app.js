@@ -76,3 +76,29 @@ addEventListener('pagehide', () => {
 async function load() {
   const state = await call('GET', 'state');
   clearTimeout(load.timer);
+  if (state.scan.running) load.timer = setTimeout(refresh, 1500);
+  if (pending.size) return; // never replace edits that are still being saved
+  // Keep the current objects when nothing changed: the fields on screen point at them.
+  if (shown !== null && JSON.stringify([items, scan]) === JSON.stringify([state.items, state.scan])) return;
+  ({ items, scan } = state);
+  render();
+}
+const refresh = () => load().catch(() => {});
+addEventListener('focus', refresh);
+
+function toast(text, undo, ms = 7000) {
+  const t = $('toast');
+  t.replaceChildren(h('span', null, text), ...(undo ? [h('button', { onclick: () => { t.className = ''; undo(); } }, 'Undo')] : []));
+  t.className = 'show';
+  clearTimeout(toast.timer);
+  if (ms) toast.timer = setTimeout(() => { t.className = ''; }, ms);
+}
+
+// ---------- facts about items ----------
+const projects = () => items.filter((i) => i.type === 'project');
+const ideas = () => items.filter((i) => i.type === 'idea');
+const openGaps = (i) => i.gaps.filter((g) => !g.closedAt).sort((a, b) => b.urgent - a.urgent);
+const href = (i) => `#/item/${i.id}`;
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function touched(i) {
+  const s = scan.items[i.id];
