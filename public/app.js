@@ -102,3 +102,29 @@ const href = (i) => `#/item/${i.id}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function touched(i) {
   const s = scan.items[i.id];
+  return s ? Math.max(s.lastTouched || 0, ...s.repos.map((r) => Date.parse(r.lastCommit) || 0)) : 0;
+}
+function ago(ms) {
+  if (!ms) return '';
+  const day = (d) => new Date(d).setHours(0, 0, 0, 0);
+  const days = Math.round((day(Date.now()) - day(ms)) / 864e5);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 14) return `${days} days ago`;
+  const d = new Date(ms);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+}
+// Problems found by checking the project's folder.
+function health(i) {
+  const s = scan.items[i.id];
+  if (!s) return {};
+  if (s.missing) return { missing: true };
+  return {
+    secrets: s.repos.flatMap((r) => r.secrets.map((f) => (r.name ? `${r.name}/${f}` : f).replaceAll('\\', '/'))),
+    noBackup: !s.repos.length || s.repos.some((r) => !r.hasRemote),
+    unsaved: s.repos.reduce((n, r) => n + r.changed, 0),
+    unpushed: s.repos.reduce((n, r) => n + (r.hasRemote ? r.unpushed : 0), 0),
+  };
+}
+
+function create(type, props) {
