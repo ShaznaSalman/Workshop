@@ -232,3 +232,29 @@ function capture() {
       const names = split();
       if (!names.length) return box.focus();
       names.forEach((name) => create('idea', { name }));
+      box.value = '';
+      render();
+      toast(names.length > 1 ? `Added ${names.length} ideas.` : `Added "${names[0]}".`);
+    },
+  }, box, btn);
+  return form;
+}
+
+const nameLinks = (list) => h('div', { class: 'names' }, list.map((i) => h('a', { href: href(i) }, i.name)));
+function folderProblems() {
+  const groups = [
+    ['secrets', 'Private settings files saved in git', 'These .env or key files may hold real passwords. If the GitHub repo is public or shared, others can read them.'],
+    ['noBackup', 'No copy on GitHub', 'All or part of the code exists only on this PC.'],
+    ['missing', 'Folder not found', 'It may have been moved or renamed.'],
+  ];
+  return groups.map(([key, title, why]) => {
+    const hit = projects().filter((i) => { const v = health(i)[key]; return Array.isArray(v) ? v.length : v; });
+    return hit.length && h('li', null, h('h3', { class: 'gapc' }, `${title}: ${plural(hit.length, 'project')}`), h('p', { class: 'muted' }, why), nameLinks(hit));
+  }).filter(Boolean);
+}
+
+// ---------- pages ----------
+function home() {
+  const now = projects().filter((i) => i.status === 'building').sort((a, b) => touched(b) - touched(a));
+  const urgent = projects().flatMap((i) => openGaps(i).filter((g) => g.urgent).map((g) => h('li', null, h('h3', null, g.text), h('a', { href: href(i) }, i.name))));
+  const attention = [...urgent, ...folderProblems()];
