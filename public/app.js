@@ -154,3 +154,29 @@ const stepState = (s) => (s.done ? 'done' : s.doing ? 'doing' : 'todo');
 const nextStep = (i) => i.steps.find((s) => s.doing && !s.done) || i.steps.find((s) => !s.done);
 function strip(i) {
   if (!i.steps.length) return h('small', null, 'No tasks yet');
+  const n = (k) => i.steps.filter((s) => stepState(s) === k);
+  return h('div', null,
+    h('div', { class: 'strip', 'aria-hidden': 'true' }, [...n('done'), ...n('doing'), ...n('todo')].map((s) => h('i', { class: stepState(s) }))),
+    h('small', { class: 'num' }, `${n('done').length} of ${plural(i.steps.length, 'task')} done`));
+}
+// Colours go round in list order, so neighbouring projects differ.
+const avatar = (i) => h('span', { class: `av a${items.indexOf(i) % 8}`, 'aria-hidden': 'true' }, ([...i.name.trim()][0] || '?').toUpperCase());
+
+let dragging = null;
+// move(id, column, beforeId) runs on drop. With ordered, cards can also be dropped between others.
+function board(name, columns, list, { state, card, move, ordered, foot }) {
+  return h('div', { class: `board ${name}`, 'data-scroll': name }, Object.entries(columns).map(([key, label]) => {
+    const mine = list.filter((x) => state(x) === key);
+    const clear = () => { lane.classList.remove('over'); lane.querySelector('.before')?.classList.remove('before'); };
+    const lane = h('div', {
+      class: `lane c-${key}`,
+      ondragover: (e) => {
+        if (dragging?.name !== name) return;
+        e.preventDefault();
+        clear();
+        const target = ordered && e.target.closest('[data-id]');
+        (target || lane).classList.add(target ? 'before' : 'over');
+      },
+      ondragleave: (e) => { if (!lane.contains(e.relatedTarget)) clear(); },
+      ondrop: (e) => {
+        if (dragging?.name !== name) return;
