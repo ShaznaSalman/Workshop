@@ -206,3 +206,29 @@ function moveItem(id, status) {
   i.status = status; save(i); render();
 }
 function itemCard(i) {
+  const gaps = openGaps(i);
+  return h('a', { class: 'card', href: href(i) },
+    h('div', { class: 'who' }, i.type === 'project' && avatar(i), h('h3', null, i.name || 'Untitled')),
+    (i.concept || i.uses) && h('p', null, i.concept || i.uses),
+    i.steps.length > 0 && strip(i),
+    h('div', { class: 'meta' }, h('span', { class: 'tag' }, KIND[i.kind]),
+      gaps.length > 0 && h('span', { class: `tag gap${gaps[0].urgent ? ' hot' : ''}` }, plural(gaps.length, 'gap')),
+      touched(i) > 0 && h('small', { title: 'Last worked on' }, ago(touched(i)))));
+}
+const select = (options, value, onchange, props) => h('select', { ...props, value, onchange: (e) => onchange(e.target.value) },
+  Object.entries(options).map(([k, v]) => h('option', { value: k }, v)));
+
+function capture() {
+  const split = () => box.value.split('\n').map((s) => s.replace(/^\s*([-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+  const label = () => { const n = split().length; btn.textContent = n > 1 ? `Add ${n} ideas` : 'Add idea'; };
+  const box = h('textarea', {
+    'data-key': 'capture', rows: 1, 'aria-label': 'New idea', placeholder: 'Write an idea, or paste a list with one idea per line',
+    oninput: label, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } },
+  });
+  const btn = h('button', { class: 'main' }, 'Add idea');
+  const form = h('form', {
+    class: 'capture', onsubmit: (e) => {
+      e.preventDefault();
+      const names = split();
+      if (!names.length) return box.focus();
+      names.forEach((name) => create('idea', { name }));
