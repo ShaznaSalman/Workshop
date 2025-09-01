@@ -128,3 +128,29 @@ function health(i) {
 }
 
 function create(type, props) {
+  const now = new Date().toISOString();
+  const item = {
+    id: uid(), type, name: '', status: type === 'idea' ? 'new' : 'building', kind: 'personal', rev: 0,
+    concept: '', uses: '', stack: '', path: '', links: [], steps: [], gaps: [], notes: [], createdAt: now, updatedAt: now, ...props,
+  };
+  items.push(item);
+  save(item, 0);
+  return item;
+}
+async function remove(item) {
+  const p = pending.get(item.id);
+  clearTimeout(p?.timer);
+  if (p) p.dirty = false;
+  await p?.busy?.catch(() => {});
+  try { await call('DELETE', `items/${item.id}`); } catch { return toast('Could not delete. Is Workshop still running?'); }
+  pending.delete(item.id);
+  items = items.filter((i) => i !== item);
+  location.hash = item.type === 'idea' ? '#/ideas' : '#/projects';
+  toast(`Deleted "${item.name}".`, () => { item.rev = 0; items.push(item); save(item, 0); location.hash = href(item); render(); });
+}
+
+// ---------- shared pieces ----------
+const stepState = (s) => (s.done ? 'done' : s.doing ? 'doing' : 'todo');
+const nextStep = (i) => i.steps.find((s) => s.doing && !s.done) || i.steps.find((s) => !s.done);
+function strip(i) {
+  if (!i.steps.length) return h('small', null, 'No tasks yet');
