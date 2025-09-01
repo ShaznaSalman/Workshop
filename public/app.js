@@ -180,3 +180,29 @@ function board(name, columns, list, { state, card, move, ordered, foot }) {
       ondragleave: (e) => { if (!lane.contains(e.relatedTarget)) clear(); },
       ondrop: (e) => {
         if (dragging?.name !== name) return;
+        e.preventDefault();
+        const { id } = dragging;
+        dragging = null;
+        clear();
+        move(id, key, ordered && e.target.closest('[data-id]')?.dataset.id);
+      },
+    },
+    h('h2', null, h('span', { class: 'pill' }, label), h('span', { class: 'num' }, String(mine.length))),
+    h('div', { class: 'cards', 'data-scroll': `${name}-${key}` }, mine.map((x) => {
+      const el = card(x);
+      el.draggable = true;
+      el.dataset.id = x.id;
+      el.addEventListener('dragstart', (e) => { dragging = { name, id: x.id }; e.dataTransfer.setData('text/plain', x.name || x.text); el.classList.add('lifted'); });
+      el.addEventListener('dragend', () => { dragging = null; el.classList.remove('lifted'); });
+      return el;
+    })),
+    foot?.(key));
+    return lane;
+  }));
+}
+function moveItem(id, status) {
+  const i = items.find((x) => x.id === id);
+  if (!i || i.status === status) return;
+  i.status = status; save(i); render();
+}
+function itemCard(i) {
