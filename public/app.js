@@ -284,3 +284,29 @@ function home() {
             class: 'quiet', onclick: async () => {
               try { await call('POST', 'ignore', { path: f.path }); } catch { return toast('Could not save that. Is Workshop still running?'); }
               scan.found = scan.found.filter((x) => x !== f);
+              render();
+            },
+          }, 'Ignore')))))),
+  ];
+}
+
+function projectsPage() {
+  const body = h('div', { class: 'scroller', 'data-scroll': 'projects-page' });
+  const draw = () => {
+    const q = filter.text.toLowerCase();
+    const list = projects().filter((i) => (!filter.kind || i.kind === filter.kind)
+      && [i.name, i.concept, i.uses, i.stack].join(' ').toLowerCase().includes(q));
+    if (view === 'board') {
+      list.sort((a, b) => touched(b) - touched(a) || a.name.localeCompare(b.name));
+      return body.replaceChildren(board('projects', STATUS, list, {
+        state: (i) => i.status, card: itemCard, move: moveItem,
+        foot: (status) => h('button', { class: 'quiet', 'aria-label': `Add a project to ${STATUS[status]}`, onclick: () => { location.hash = href(create('project', { name: 'New project', status })); } }, '+ Add project'),
+      }));
+    }
+    body.replaceChildren(...Object.entries(STATUS).map(([key, label]) => {
+      const group = list.filter((i) => i.status === key).sort((a, b) => touched(b) - touched(a) || a.name.localeCompare(b.name));
+      return group.length ? h('section', null, h('h2', null, `${label} (${group.length})`), h('ul', { class: 'sheet' }, group.map((i) => {
+        const gaps = openGaps(i).length;
+        return h('li', { class: 'prow' },
+          h('div', null, h('div', { class: 'who' }, avatar(i), h('a', { class: 'name', href: href(i) }, i.name || 'Untitled')), h('p', null, i.concept || i.uses)),
+          i.steps.length || key === 'building' ? strip(i) : h('span'),
