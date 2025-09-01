@@ -258,3 +258,29 @@ function home() {
   const now = projects().filter((i) => i.status === 'building').sort((a, b) => touched(b) - touched(a));
   const urgent = projects().flatMap((i) => openGaps(i).filter((g) => g.urgent).map((g) => h('li', null, h('h3', null, g.text), h('a', { href: href(i) }, i.name))));
   const attention = [...urgent, ...folderProblems()];
+  return [
+    h('div', { class: 'top' }, h('h1', null, 'Next up')),
+    capture(),
+    h('section', null, h('h2', null, 'Pick up where you left off'),
+      now.length ? h('ul', { class: 'sheet' }, now.map((i) => {
+        const next = nextStep(i);
+        return h('li', null, h('a', { class: 'cont', href: href(i) },
+          h('div', null, h('div', { class: 'who' }, avatar(i), h('h3', null, i.name)), h('p', { class: 'muted' }, next ? `Next: ${next.text}` : 'No next task written yet'),
+            touched(i) > 0 && h('small', null, `Worked on ${ago(touched(i))}`)),
+          strip(i)));
+      })) : h('p', { class: 'muted' }, 'Nothing is marked as Building. Change a status on the Projects page.')),
+    attention.length > 0 && h('section', null, h('h2', null, 'Needs attention'), h('ul', { class: 'sheet' }, attention)),
+    scan.found.length > 0 && h('section', null, h('h2', null, 'Projects on this PC that aren’t listed yet'),
+      h('ul', { class: 'sheet' }, scan.found.map((f) => h('li', { class: 'split' },
+        h('div', null, h('h3', null, f.name), h('small', { class: 'muted' }, f.path)),
+        h('div', { class: 'acts' },
+          h('button', {
+            onclick: () => {
+              scan.found = scan.found.filter((x) => x !== f);
+              location.hash = href(create('project', { name: f.name, path: f.path, status: 'unsorted' }));
+            },
+          }, 'Add'),
+          h('button', {
+            class: 'quiet', onclick: async () => {
+              try { await call('POST', 'ignore', { path: f.path }); } catch { return toast('Could not save that. Is Workshop still running?'); }
+              scan.found = scan.found.filter((x) => x !== f);
