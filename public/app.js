@@ -388,3 +388,29 @@ function taskText(i, s) {
       onblur: () => { if (drawing) return; editing = null; box.replaceWith(closed()); },
     });
     return box;
+  };
+  const closed = () => {
+    const edit = () => { const box = open(); el.replaceWith(box); box.focus(); };
+    const el = h('span', { class: 'text', role: 'button', tabindex: '0', title: 'Click to edit', onclick: edit, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); edit(); } } }, s.text || 'Untitled task');
+    return el;
+  };
+  return editing === s.id ? open() : closed();
+}
+function taskBoard(i) {
+  const move = (id, state, before) => {
+    const s = i.steps.find((x) => x.id === id);
+    if (!s || before === id) return;
+    s.done = state === 'done';
+    s.doing = state === 'doing';
+    i.steps.splice(i.steps.indexOf(s), 1);
+    const at = before ? i.steps.findIndex((x) => x.id === before) : -1;
+    i.steps.splice(at < 0 ? i.steps.length : at, 0, s);
+    save(i); render();
+  };
+  return board('tasks', STEP, i.steps, {
+    state: stepState, move, ordered: true,
+    card: (s) => h('div', { class: 'card' }, taskText(i, s), h('div', { class: 'meta' },
+      select(STEP, stepState(s), (v) => { s.done = v === 'done'; s.doing = v === 'doing'; save(i); render(); }, { 'aria-label': `Status of task: ${s.text}`, 'data-key': `s${s.id}` }),
+      h('button', { class: 'quiet', 'aria-label': `Remove task: ${s.text}`, onclick: () => drop(i, 'steps', s) }, 'Remove'))),
+    foot: (key) => key === 'todo' && adder('addstep', 'Add a task', (text) => { i.steps.push({ id: uid(), text, done: false, doing: false }); save(i); render(); }),
+  });
