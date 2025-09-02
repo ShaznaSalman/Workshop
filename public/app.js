@@ -310,3 +310,29 @@ function projectsPage() {
         return h('li', { class: 'prow' },
           h('div', null, h('div', { class: 'who' }, avatar(i), h('a', { class: 'name', href: href(i) }, i.name || 'Untitled')), h('p', null, i.concept || i.uses)),
           i.steps.length || key === 'building' ? strip(i) : h('span'),
+          h('span', { class: 'gapcount gapc num' }, gaps ? plural(gaps, 'gap') : ''),
+          h('small', { class: 'touched', title: 'Last worked on' }, ago(touched(i))),
+          select(STATUS, i.status, (v) => { i.status = v; save(i); render(); }, { 'aria-label': `Status of ${i.name}` }));
+      }))) : '';
+    }).filter(Boolean));
+    if (!list.length) body.replaceChildren(h('section', null, h('p', { class: 'muted' }, 'No projects match.')));
+  };
+  draw();
+  return [
+    h('div', { class: 'top' }, h('h1', null, 'Projects'),
+      h('div', { class: 'filters' },
+        h('div', { class: 'toggle', role: 'group', 'aria-label': 'View' }, [['board', 'Board'], ['list', 'List']].map(([k, label]) => h('button', {
+          'aria-pressed': String(view === k), 'data-key': `view-${k}`, onclick: () => { view = k; localStorage.setItem('view', k); render(); },
+        }, label))),
+        h('input', { type: 'search', 'data-key': 'search', placeholder: 'Search projects', 'aria-label': 'Search projects', value: filter.text, oninput: (e) => { filter.text = e.target.value; draw(); } }),
+        select({ '': 'All kinds', ...KIND }, filter.kind, (v) => { filter.kind = v; draw(); }, { 'aria-label': 'Kind' }),
+        h('button', { class: 'main', onclick: () => { location.hash = href(create('project', { name: 'New project' })); } }, 'New project'))),
+    body,
+  ];
+}
+
+function ideasPage() {
+  return [
+    h('div', { class: 'top' }, h('h1', null, 'Ideas')),
+    capture(),
+    board('ideas', STAGE, ideas().sort((a, b) => b.createdAt.localeCompare(a.createdAt)), { state: (i) => i.status, card: itemCard, move: moveItem }),
