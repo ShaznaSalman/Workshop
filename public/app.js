@@ -362,3 +362,29 @@ function drop(i, list, row) {
   save(i); render();
   toast('Removed.', () => {
     const live = items.find((x) => x.id === i.id);
+    if (live) { live[list].splice(at, 0, row); save(live); render(); }
+  });
+}
+function gapList(i) {
+  return h('ul', { class: 'list' }, openGaps(i).map((g) => h('li', null,
+    h('input', { type: 'checkbox', 'aria-label': `Close gap: ${g.text}`, 'data-key': `c${g.id}`, onchange: () => {
+      g.closedAt = new Date().toISOString(); save(i); render();
+      toast('Gap closed.', () => { const live = items.find((x) => x.id === i.id)?.gaps.find((x) => x.id === g.id); if (live) { live.closedAt = null; save(items.find((x) => x.id === i.id)); render(); } });
+    } }),
+    rowText(i, g, 'Gap'),
+    h('button', { class: `quiet ${g.urgent ? 'urgent' : 'hid'}`, 'aria-pressed': String(!!g.urgent), 'data-key': `u${g.id}`, onclick: () => { g.urgent = !g.urgent; save(i); render(); } }, 'Urgent'),
+    h('button', { class: 'quiet hid', 'aria-label': `Remove gap: ${g.text}`, onclick: () => drop(i, 'gaps', g) }, 'Remove'))));
+}
+
+let editing = null; // id of the task whose text is being edited
+let drawing = false;
+function taskText(i, s) {
+  const open = () => {
+    editing = s.id;
+    const box = h('textarea', {
+      rows: 1, 'aria-label': 'Task', 'data-key': s.id, value: s.text,
+      oninput: (e) => { s.text = e.target.value; save(i); },
+      onkeydown: (e) => { if (['Enter', 'Escape'].includes(e.key) && !e.isComposing) { e.preventDefault(); box.blur(); } },
+      onblur: () => { if (drawing) return; editing = null; box.replaceWith(closed()); },
+    });
+    return box;
