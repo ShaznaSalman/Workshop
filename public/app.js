@@ -336,3 +336,29 @@ function ideasPage() {
     h('div', { class: 'top' }, h('h1', null, 'Ideas')),
     capture(),
     board('ideas', STAGE, ideas().sort((a, b) => b.createdAt.localeCompare(a.createdAt)), { state: (i) => i.status, card: itemCard, move: moveItem }),
+  ];
+}
+
+function gapsPage() {
+  const list = items.filter((i) => openGaps(i).length).sort((a, b) => openGaps(b)[0].urgent - openGaps(a)[0].urgent || openGaps(b).length - openGaps(a).length);
+  const found = folderProblems();
+  return [
+    h('div', { class: 'top' }, h('h1', null, 'Gaps')),
+    !list.length && h('p', { class: 'muted' }, 'No open gaps. Add them on a project or idea page.'),
+    list.map((i) => h('section', null, h('h2', null, h('a', { href: href(i) }, i.name)), gapList(i))),
+    found.length > 0 && h('section', null, h('h2', null, 'Found in your folders'), h('ul', { class: 'sheet' }, found)),
+  ];
+}
+
+const field = (i, key, props) => h('textarea', { class: 'ghost', rows: 1, 'data-key': key, value: i[key], oninput: (e) => { i[key] = e.target.value; save(i); }, ...props });
+const rowText = (i, row, label) => h('textarea', { class: 'ghost', rows: 1, 'aria-label': label, 'data-key': row.id, value: row.text, oninput: (e) => { row.text = e.target.value; save(i); } });
+function adder(key, placeholder, onadd) {
+  const box = h('input', { 'data-key': key, placeholder, 'aria-label': placeholder });
+  return h('form', { class: 'add', onsubmit: (e) => { e.preventDefault(); const v = box.value.trim(); if (v) { box.value = ''; onadd(v); } else box.focus(); } }, box, h('button', null, 'Add'));
+}
+function drop(i, list, row) {
+  const at = i[list].indexOf(row);
+  i[list].splice(at, 1);
+  save(i); render();
+  toast('Removed.', () => {
+    const live = items.find((x) => x.id === i.id);
