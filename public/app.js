@@ -440,3 +440,29 @@ function itemPage(id) {
   const set = (key, redraw) => (v) => { i[key] = v; save(i); if (redraw) render(); };
   const addLink = (v) => {
     let url;
+    try { url = new URL(/^[a-z]+:/i.test(v) ? v : `https://${v}`); } catch { /* handled below */ }
+    if (!url || !/^https?:$/.test(url.protocol)) return toast('That isn’t a web address.');
+    i.links.push({ label: url.hostname.replace(/^www\./, ''), url: url.href });
+    save(i); render();
+  };
+  const note = h('textarea', { rows: 2, 'data-key': 'note', placeholder: 'Write a note', 'aria-label': 'Write a note' });
+  return [h('div', { class: 'page' },
+    h('div', null,
+      h('a', { href: idea ? '#/ideas' : '#/projects' }, idea ? 'All ideas' : 'All projects'),
+      h('h1', null, field(i, 'name', { class: 'ghost title', 'aria-label': 'Name', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, onchange: () => renderRail() })),
+      h('section', null, h('h2', null, 'Concept'), field(i, 'concept', { 'aria-label': 'Concept', placeholder: 'What is it, in a sentence or two?' })),
+      h('section', null, h('h2', null, 'Uses'), field(i, 'uses', { 'aria-label': 'Uses', placeholder: 'Who is it for, and what will they do with it?' })),
+      h('section', null, h('h2', null, 'Tasks'), i.steps.length > 0 && strip(i), taskBoard(i)),
+      h('section', null, h('h2', null, 'Gaps'), gapList(i),
+        adder('addgap', 'Add a gap: something missing, weak or undecided', (text) => { i.gaps.push({ id: uid(), text, urgent: false, closedAt: null }); save(i); render(); }),
+        closed.length > 0 && h('details', null, h('summary', null, `Closed gaps (${closed.length})`), h('ul', { class: 'list' }, closed.map((g) => h('li', { class: 'split' },
+          h('span', null, g.text), h('button', { class: 'quiet', onclick: () => { g.closedAt = null; save(i); render(); } }, 'Reopen')))))),
+      h('section', null, h('h2', null, 'Notes'), note,
+        h('div', { class: 'add' }, h('button', { onclick: () => {
+          const text = note.value.trim();
+          if (!text) return note.focus();
+          note.value = '';
+          i.notes.unshift({ id: uid(), text, at: new Date().toISOString() });
+          save(i); render();
+        } }, 'Add note')),
+        i.notes.map((n) => h('div', { class: 'note' }, h('div', { class: 'split' }, h('span', null, ago(Date.parse(n.at))), h('button', { class: 'quiet', onclick: () => drop(i, 'notes', n) }, 'Remove')), n.text)))),
