@@ -414,3 +414,29 @@ function taskBoard(i) {
       h('button', { class: 'quiet', 'aria-label': `Remove task: ${s.text}`, onclick: () => drop(i, 'steps', s) }, 'Remove'))),
     foot: (key) => key === 'todo' && adder('addstep', 'Add a task', (text) => { i.steps.push({ id: uid(), text, done: false, doing: false }); save(i); render(); }),
   });
+}
+
+function folderFacts(i) {
+  const s = scan.items[i.id];
+  if (!i.path) return null;
+  if (!s) return h('div', { class: 'fact muted' }, scan.running ? 'Checking the folder…' : 'Not checked yet');
+  const p = health(i);
+  if (p.missing) return h('div', { class: 'fact gapc' }, 'This folder wasn’t found.');
+  const last = s.repos.filter((r) => r.lastCommit).sort((a, b) => Date.parse(b.lastCommit) - Date.parse(a.lastCommit))[0];
+  return h('div', { class: 'fact' }, h('span', null, 'Folder check'), h('ul', null,
+    touched(i) > 0 && h('li', null, `Last worked on ${ago(touched(i))}`),
+    last && h('li', null, `Last commit ${ago(Date.parse(last.lastCommit))}: ${last.subject}`),
+    p.unsaved > 0 && h('li', null, `${plural(p.unsaved, 'changed file')} not committed`),
+    p.unpushed > 0 && h('li', null, `${plural(p.unpushed, 'commit')} not pushed`),
+    p.noBackup && h('li', { class: 'gapc' }, !s.repos.length ? 'No git history and no copy on GitHub' : s.repos.some((r) => r.hasRemote) ? 'Not all of it is on GitHub' : 'No copy on GitHub'),
+    p.secrets.length > 0 && h('li', { class: 'gapc' }, `Private settings files in git: ${p.secrets.join(', ')}`)));
+}
+
+function itemPage(id) {
+  const i = items.find((x) => x.id === id);
+  if (!i) return [h('h1', null, 'Not found'), h('p', null, 'This was deleted or moved. ', h('a', { href: '#/projects' }, 'See all projects'))];
+  const idea = i.type === 'idea';
+  const closed = i.gaps.filter((g) => g.closedAt);
+  const set = (key, redraw) => (v) => { i[key] = v; save(i); if (redraw) render(); };
+  const addLink = (v) => {
+    let url;
