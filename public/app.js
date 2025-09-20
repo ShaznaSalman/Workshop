@@ -492,3 +492,29 @@ function drawPanel() {
   const panel = $('panel');
   const key = panel.contains(document.activeElement) && document.activeElement.dataset.key;
   const change = (c) => { setLook(c); drawPanel(); };
+  const group = (title, ...kids) => h('div', { class: 'group', role: 'group', 'aria-label': title }, h('h3', null, title), kids);
+  const pick = (k, options) => h('div', { class: 'toggle' }, Object.entries(options).map(([v, label]) => h('button', {
+    'aria-pressed': String(look[k] === (k === 'size' ? Number(v) : v)), 'data-key': `${k}-${v}`, onclick: () => change({ [k]: k === 'size' ? Number(v) : v }),
+  }, label)));
+  const swatch = (k, value, label, colour) => {
+    const b = h('button', { class: 'swatch', title: label, 'aria-label': label, 'aria-pressed': String(look[k] === value), 'data-key': `${k}-${value}`, onclick: () => change({ [k]: value }) });
+    b.style.background = colour;
+    return b;
+  };
+  const y = panel.scrollTop;
+  panel.replaceChildren(
+    h('div', { class: 'split' }, h('h2', null, 'Appearance'), h('button', { 'data-key': 'close', onclick: closePanel }, 'Close')),
+    group('Mode', pick('mode', MODES)),
+    group('Background', h('div', { class: 'swatches' }, Object.entries(THEMES).map(([k, [label, hue, strength]]) => swatch('theme', k, label, `oklch(0.55 ${0.02 * strength} ${hue})`)))),
+    group('Buttons and links',
+      h('div', { class: 'swatches' }, Object.entries(ACCENTS).map(([label, hue]) => swatch('accent', hue, label, `oklch(0.62 0.18 ${hue})`))),
+      h('label', null, 'Any colour', h('input', { class: 'hues', type: 'range', min: 0, max: 360, value: look.accent, 'data-key': 'hue', oninput: (e) => setLook({ accent: Number(e.target.value) }), onchange: drawPanel }))),
+    group('Column colours', Object.entries(COLUMNS).map(([k, standard]) => h('label', { class: 'split' }, STATUS[k],
+      h('input', { type: 'color', value: look.columns[k] || standard, 'data-key': `col-${k}`, oninput: (e) => setLook({ columns: { ...look.columns, [k]: e.target.value } }) })))),
+    group('Font', h('div', { class: 'fonts' }, Object.entries(FONTS).map(([k, [label, family]]) => {
+      const b = h('button', { 'aria-pressed': String(look.font === k), 'data-key': `font-${k}`, onclick: () => change({ font: k }) }, label);
+      b.style.fontFamily = `"${family}"`;
+      return b;
+    }))),
+    group('Text size', pick('size', SIZES)),
+    group('Cards', pick('cards', CARDS)),
