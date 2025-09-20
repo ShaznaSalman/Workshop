@@ -466,3 +466,29 @@ function itemPage(id) {
           save(i); render();
         } }, 'Add note')),
         i.notes.map((n) => h('div', { class: 'note' }, h('div', { class: 'split' }, h('span', null, ago(Date.parse(n.at))), h('button', { class: 'quiet', onclick: () => drop(i, 'notes', n) }, 'Remove')), n.text)))),
+    h('aside', null,
+      idea && h('div', { class: 'fact' }, h('button', { class: 'main', onclick: () => { i.type = 'project'; i.status = 'building'; save(i); render(); toast(`"${i.name}" is now a project.`); } }, 'Start building')),
+      h('label', null, h('span', null, idea ? 'Stage' : 'Status'), select(idea ? STAGE : STATUS, i.status, set('status', true), { 'data-key': 'status' })),
+      h('label', null, h('span', null, 'Kind'), select(KIND, i.kind, set('kind'), { 'data-key': 'kind' })),
+      h('label', null, h('span', null, 'Built with'), h('input', { 'data-key': 'stack', value: i.stack, oninput: (e) => set('stack')(e.target.value) })),
+      h('label', null, h('span', null, 'Folder'), h('input', { 'data-key': 'path', value: i.path, placeholder: 'D:\\my-project', onchange: async (e) => {
+        i.path = e.target.value.trim().replace(/^"|"$/g, '');
+        delete scan.items[i.id];
+        save(i, 0); render();
+        setTimeout(() => call('POST', 'scan').then(refresh, () => {}), 600);
+      } })),
+      i.path && h('div', { class: 'fact acts' },
+        h('button', { onclick: () => call('POST', `open/${i.id}`).catch((e) => toast(e.status ? e.message : 'Workshop has stopped. Start it again with "Open Workshop".')) }, 'Open folder'),
+        h('a', { class: 'btn', href: encodeURI(`vscode://file/${i.path.replaceAll('\\', '/')}`) }, 'VS Code')),
+      folderFacts(i),
+      h('div', { class: 'fact' }, h('span', null, 'Links'), h('ul', null, i.links.map((l) => h('li', { class: 'split' },
+        h('a', { href: l.url, target: '_blank', rel: 'noreferrer' }, l.label), h('button', { class: 'quiet', 'aria-label': `Remove link: ${l.label}`, onclick: () => drop(i, 'links', l) }, 'Remove')))),
+        adder('addlink', 'Paste a web address', addLink)),
+      h('button', { class: 'quiet', onclick: () => remove(i) }, idea ? 'Delete idea' : 'Delete project')))];
+}
+
+// ---------- appearance panel ----------
+function drawPanel() {
+  const panel = $('panel');
+  const key = panel.contains(document.activeElement) && document.activeElement.dataset.key;
+  const change = (c) => { setLook(c); drawPanel(); };
