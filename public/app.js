@@ -544,3 +544,29 @@ function renderRail() {
 }
 let shown = null;
 function render() {
+  const page = route();
+  const main = $('main');
+  const active = main.contains(document.activeElement) ? document.activeElement : null;
+  const key = active?.dataset.key;
+  const caret = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
+  // Text typed but not added yet must survive a redraw.
+  const drafts = page === shown ? [...main.querySelectorAll('[data-key=capture],[data-key=note],[data-key^=add]')].map((e) => [e.dataset.key, e.value]) : [];
+  const scrolls = page === shown ? [...main.querySelectorAll('[data-scroll]')].map((e) => [e.dataset.scroll, e.scrollLeft, e.scrollTop]) : [];
+  if (page !== shown) editing = null;
+  const [, name, id] = page.split('/');
+  const content = name === 'ideas' ? ideasPage() : name === 'gaps' ? gapsPage() : name === 'item' ? itemPage(id) : name === 'next' ? home() : projectsPage();
+  const y = scrollY;
+  drawing = true; // removing a focused field fires its blur event
+  main.replaceChildren(...content.flat(9).filter(Boolean));
+  drawing = false;
+  main.className = ['ideas', 'projects'].includes(name) ? 'wide' : '';
+  for (const [k, left, top] of scrolls) { const e = main.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollLeft = left; e.scrollTop = top; } }
+  renderRail();
+  const find = (k) => main.querySelector(`[data-key="${CSS.escape(k)}"]`);
+  for (const [k, v] of drafts) if (v && find(k)) find(k).value = v;
+  if (page !== shown) {
+    scrollTo(0, 0);
+    if (shown !== null) main.focus({ preventScroll: true });
+  } else {
+    scrollTo(0, y);
+    const el = key && find(key);
