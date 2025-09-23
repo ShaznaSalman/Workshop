@@ -518,3 +518,29 @@ function drawPanel() {
     }))),
     group('Text size', pick('size', SIZES)),
     group('Cards', pick('cards', CARDS)),
+    h('button', { 'data-key': 'reset', onclick: () => { const old = look; change(DEFAULT_LOOK); toast('Appearance reset.', () => { setLook(old); if (panel.open) drawPanel(); }); } }, 'Reset appearance'));
+  panel.scrollTop = y;
+  if (key) panel.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+function openPanel() {
+  if ($('panel').open) return closePanel();
+  drawPanel();
+  $('panel').show();
+}
+function closePanel() { $('panel').close(); $('look').focus(); }
+$('panel').addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+
+// ---------- drawing ----------
+function renderRail() {
+  const page = route();
+  const link = (to, text, n) => h('a', { href: to, 'aria-current': page === to && 'page' }, text, n > 0 && h('span', { class: 'num' }, String(n)));
+  const now = projects().filter((i) => i.status === 'building');
+  $('rail').replaceChildren(
+    h('div', { class: 'brand' }, 'Workshop'),
+    link('#/projects', 'Projects', projects().length), link('#/ideas', 'Ideas', ideas().length), link('#/next', 'Next up'),
+    link('#/gaps', 'Gaps', items.reduce((n, i) => n + openGaps(i).length, 0)),
+    h('div', { class: 'now' }, now.length > 0 && h('h2', null, 'Building now'), now.map((i) => link(href(i), h('span', { class: 'who' }, avatar(i), i.name || 'Untitled')))),
+    h('button', { id: 'look', onclick: openPanel }, 'Appearance'));
+}
+let shown = null;
+function render() {
