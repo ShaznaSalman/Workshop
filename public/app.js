@@ -570,3 +570,13 @@ function render() {
   } else {
     scrollTo(0, y);
     const el = key && find(key);
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (caret && caret[0] != null) el.setSelectionRange(...caret);
+    }
+  }
+  shown = page;
+  document.title = `${main.querySelector('textarea.title')?.value || main.querySelector('h1')?.textContent} · Workshop`;
+}
+addEventListener('hashchange', render);
+load().catch(() => $('main').replaceChildren(h('h1', null, 'Workshop isn’t running'), h('p', null, 'Double-click "Open Workshop" in D:\\workshop, then reload this window.')));
