@@ -24,3 +24,29 @@ function readLook() {
 let look = readLook();
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
+// Black or white text, whichever reads better on the colour.
+function textOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (light + 0.05) >= 4.5 ? '#fff' : '#12141a';
+}
+
+function applyLook() {
+  const root = document.documentElement;
+  const set = (k, v) => root.style.setProperty(k, v);
+  const black = look.mode === 'black';
+  root.classList.toggle('dark', black || look.mode === 'dark' || (look.mode === 'system' && systemDark.matches));
+  root.classList.toggle('black', black);
+  root.classList.toggle('compact', look.cards === 'compact');
+  const [, hue, strength] = THEMES[look.theme] || THEMES.neutral;
+  set('--h', hue);
+  set('--s', strength);
+  set('--ah', look.accent);
+  set('--z', look.size);
+  const [, head, body] = FONTS[look.font] || FONTS.workshop;
+  set('--head', `"${head}", "Segoe UI", sans-serif`);
+  set('--body', `"${body}", "Segoe UI", sans-serif`);
+  for (const [k, standard] of Object.entries(COLUMNS)) {
+    const c = look.columns[k] || standard;
+    set(`--k-${k}`, c);
+    set(`--on-${k}`, textOn(c));
