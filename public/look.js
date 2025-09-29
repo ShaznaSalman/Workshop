@@ -50,3 +50,13 @@ function applyLook() {
     const c = look.columns[k] || standard;
     set(`--k-${k}`, c);
     set(`--on-${k}`, textOn(c));
+  }
+}
+function setLook(change) {
+  look = { ...look, ...change };
+  localStorage.setItem('look', JSON.stringify(look));
+  applyLook();
+}
+applyLook();
+systemDark.addEventListener('change', applyLook);
+addEventListener('storage', (e) => { if (e.key === 'look') { look = readLook(); applyLook(); } });
